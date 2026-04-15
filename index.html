@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fuel Pump Pro - Multi-Staff Edition</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    /* 🌗 THEME VARIABLES */
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --text-sec: #64748b;
+      --border: #e2e8f0; --input-bg: #ffffff; --input-border: #cbd5e1;
+      --table-head: #f1f5f9; --table-row: #ffffff;
+      --preview-bg: #f1f5f9; --inv-box-bg: #f0f9ff; --inv-box-border: #bae6fd;
+      --shadow: rgba(0,0,0,0.04); --paper-w: 80mm;
+      --p: #2563eb; --s: #10b981; --d: #ef4444; --w: #f59e0b;
+    }
+    .dark {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --text-sec: #94a3b8;
+      --border: #334155; --input-bg: #0f172a; --input-border: #475569;
+      --table-head: #1e293b; --table-row: #1e293b;
+      --preview-bg: #020617; --inv-box-bg: #172554; --inv-box-border: #1e3a8a;
+      --shadow: rgba(0,0,0,0.3); --input-text: #fff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    body { background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    
+    /* Auth & Nav */
+    #auth { position: fixed; inset: 0; background: rgba(15,23,42,0.95); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+    .auth-box { background: var(--card); padding: 25px; border-radius: 12px; width: 90%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px var(--shadow); }
+    .auth-box input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); border-radius: 6px; text-align: center; letter-spacing: 4px; font-size: 1.1rem; }
+    .auth-btn { width: 100%; padding: 11px; background: var(--p); color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    
+    nav { background: var(--p); color: #fff; padding: 10px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 6px; }
+    .nav-btns button { background: rgba(255,255,255,0.2); color: #fff; border: none; padding: 6px 9px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; }
+    .theme-btn { font-size: 1.2rem; background: none; border: none; color: #fff; cursor: pointer; padding: 0 8px; }
+    .user-info { font-size: 0.8rem; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; margin-right: 8px; }
+    
+    /* Layout */
+    .container { max-width: 1100px; margin: 0 auto; padding: 12px; }
+    .section { background: var(--card); padding: 18px; margin-top: 12px; border-radius: 10px; box-shadow: 0 2px 6px var(--shadow); border: 1px solid var(--border); }
+    h2 { margin-bottom: 12px; border-bottom: 2px solid var(--border); padding-bottom: 6px; font-size: 1.1rem; }
+    h3, h4 { margin: 10px 0 8px; color: var(--p); font-size: 1rem; }
+    
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .col { flex: 1; min-width: 140px; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 4px; font-weight: 500; }
+    input.uppercase { text-transform: uppercase; }
+    input, select { width: 100%; padding: 9px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); border-radius: 5px; font-size: 0.9rem; }
+    input::placeholder { color: var(--text-sec); }
+    .opt-text { font-weight: normal; color: var(--text-sec); font-size: 0.75rem; float: right; }
+    
+    .btn { padding: 9px 12px; border: none; border-radius: 5px; cursor: pointer; margin: 3px; font-size: 0.85rem; }
+    .btn-p { background: var(--p); color: #fff; }
+    .btn-s { background: var(--s); color: #fff; }
+    .btn-d { background: var(--d); color: #fff; }
+    .btn-w { background: var(--w); color: #fff; }
+    .btn-sm { padding: 6px 8px; font-size: 0.8rem; }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; }
+    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--table-head); }
+    
+    .share-panel { background: var(--card); padding: 12px; margin: 12px 0; border-radius: 8px; border: 1px dashed var(--p); }
+    .share-panel p { font-size: 0.9rem; font-weight: bold; margin-bottom: 8px; color: var(--p); }
+    
+    /* Receipt Styles */
+    #printArea { visibility: hidden; position: absolute; left: -9999px; top: 0; background: #fff; width: var(--paper-w); padding: 5px; color: #000; z-index: -1; font-family: monospace; }
+    .receipt { font-size: 10px; line-height: 1.4; padding: 2px; font-family: monospace; }
+    .r-logo { display: block; margin: 0 auto 4px; max-height: 45px; max-width: 100%; object-fit: contain; }
+    .r-header { text-align: center; margin-bottom: 4px; padding-bottom: 3px; border-bottom: 1px dashed #000; }
+    .r-header h2 { font-size: 13px; font-weight: bold; margin: 0 0 2px; border: none; padding: 0; color: #000; }
+    .r-header p { font-size: 9px; margin: 0; opacity: 0.8; color: #000; }
+    .r-line { display: block; margin: 2px 0; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-line::before { content: attr(data-label) ": "; font-weight: bold; display: inline-block; width: 65px; }
+    .r-item-box { border: 1px dashed #666; padding: 4px; margin: 4px 0; background: #fdfdfd; }
+    .r-item-row { display: flex; justify-content: space-between; margin: 2px 0; font-size: 10px; }
+    .r-item-row span:first-child { font-weight: bold; }
+    .r-sep { border-bottom: 1px dashed #000; margin: 4px 0; opacity: 0.6; }
+    .r-total { text-align: right; font-size: 12px; font-weight: 900; margin: 6px 0; border-top: 1px solid #000; padding-top: 4px; }
+    .r-foot { text-align: center; font-size: 8px; margin-top: 4px; opacity: 0.8; }
+    .tmpl-compact { font-size: 9px; }
+    
+    @media print {
+      @page { margin: 2mm 1mm; size: auto; }
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: var(--paper-w); z-index: 1000; background: #fff; color: #000; }
+      nav, .section, #auth { display: none !important; }
+    }
+    
+    .toast { position: fixed; bottom: 15px; right: 15px; background: #0f172a; color: #fff; padding: 8px 12px; border-radius: 5px; z-index: 2000; animation: slide 0.2s; }
+    @keyframes slide { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    
+    .check-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; }
+    .check-group label { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; cursor: pointer; }
+    .check-group input { width: auto; margin: 0; }
+    .preview-box { background: var(--preview-bg); padding: 10px; border-radius: 8px; margin: 10px 0; max-height: 300px; overflow-y: auto; }
+    #logoPreview { text-align: center; margin: 10px 0; min-height: 50px; }
+    #logoPreview img { max-height: 50px; max-width: 100%; border: 1px solid var(--border); border-radius: 4px; padding: 2px; }
+    
+    /* Inventory & Staff Specific */
+    .inv-add-box { background: var(--inv-box-bg); padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--inv-box-border); }
+    .stock-badge { display: inline-block; background: var(--preview-bg); padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; color: var(--text-sec); }
+    .role-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+    .role-admin { background: #dbeafe; color: #1e40af; }
+    .role-manager { background: #dcfce7; color: #166534; }
+    .role-operator { background: #f1f5f9; color: #475569; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="auth">
+    <div class="auth-box">
+      <h2>🔒 Staff Login</h2>
+      <input type="password" id="pin" maxlength="4" placeholder="Enter 4-Digit PIN" inputmode="numeric">
+      <button class="auth-btn" onclick="unlock()">Unlock System</button>
+      <p id="authMsg" style="color:var(--d); margin-top:10px; min-height:15px;"></p>
+      <p style="font-size:0.7rem; color:#666; margin-top:15px;">Default PIN: 7007 (Admin)</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="hidden">
+    <nav>
+      <h1>⛽ Fuel Pump Pro</h1>
+      <div class="nav-btns">
+        <span id="currentUserBadge" class="user-info">Loading...</span>
+        <button onclick="nav('bill')">📝 Bill</button>
+        <button id="navHist" onclick="nav('hist')">📜 History</button>
+        <button id="navInv" onclick="nav('inv')">📦 Inv</button>
+        <button id="navPrint" onclick="nav('print')">🖨️ Prt</button>
+        <button id="navSet" onclick="nav('set')">⚙️</button>
+        <button class="theme-btn" onclick="toggleTheme()">🌗</button>
+        <button onclick="lock()">🔒</button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <!-- BILLING -->
+      <section id="bill" class="section">
+        <h2>📝 Create Bill</h2>
+        <div class="row">
+          <div class="col"><label>Pump No <span class="opt-text">(Opt)</span></label><input type="text" id="bPump" class="uppercase"></div>
+          <div class="col"><label>Nozzle No <span class="opt-text">(Opt)</span></label><input type="text" id="bNozzle" class="uppercase"></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Customer Name <span class="opt-text">(Opt)</span></label><input type="text" id="bCust" class="uppercase"></div>
+          <div class="col"><label>Vehicle No <span class="opt-text">(Opt)</span></label><input type="text" id="bVeh" class="uppercase"></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Date</label><input type="date" id="bDate"></div>
+          <div class="col"><label>Payment</label><select id="bPay"><option>Cash</option><option>UPI</option><option>Card</option></select></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Item / Fuel</label><select id="bFuel" onchange="upRate()"></select></div>
+          <div class="col"><label>Rate (Rs)</label><input type="number" id="bRate" step="0.01" readonly></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Qty (<span id="qUnit">L</span>)</label><input type="number" id="bQty" step="0.001" min="0" placeholder="Enter Qty" oninput="calcFromQty()"></div>
+          <div class="col"><label>Amount (Rs)</label><input type="number" id="bAmt" step="0.01" min="0" placeholder="Enter Rs" oninput="calcFromAmt()"></div>
+        </div>
+        <div style="background:#f0fdf4; color:#166534; padding:10px; margin:10px 0; border-radius:6px; font-weight:bold; text-align:right; border:1px solid #bbf7d0; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.9rem;">Auto Calculated:</span>
+          <span id="bTot" style="font-size:1.3rem;">Rs 0.00</span>
+        </div>
+        <button class="btn btn-p" onclick="saveBill()" style="width:100%; font-size:1rem; padding:12px;">💾 Save & Print</button>
+        
+        <div id="billSharePanel" class="hidden share-panel">
+           <p>📄 Share or Save Receipt:</p>
+           <div class="row" style="margin:0;">
+              <button class="btn btn-s btn-sm" onclick="shareBillPDF(lastBill)">📥 PDF</button>
+              <button class="btn btn-w btn-sm" onclick="shareBillText(lastBill)">💬 WhatsApp</button>
+           </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="hist" class="section hidden">
+        <h2>📜 Bill History</h2>
+        <input type="text" id="hSearch" placeholder="Search..." style="margin-bottom:8px;" oninput="loadHist()">
+        <div style="overflow-x:auto;">
+          <table class="inv-table"><thead><tr><th>#</th><th>Staff</th><th>Item</th><th>Rs</th><th>Act</th></tr></thead><tbody id="hBody"></tbody></table>
+        </div>
+      </section>
+
+      <!-- INVENTORY (Restricted) -->
+      <section id="inv" class="section hidden">
+        <h2>📦 Dynamic Inventory Manager</h2>
+        <div class="inv-add-box">
+          <h4 style="margin-bottom:8px; color:var(--text);">➕ Add New Item</h4>
+          <div class="row">
+            <div class="col"><input type="text" id="newItemName" placeholder="Name" style="background:var(--card);"></div>
+            <div class="col">
+              <select id="newItemUnit" style="background:var(--card);"><option value="L">Liter (L)</option><option value="kg">Kilogram (kg)</option></select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <div class="col"><input type="number" id="newItemStock" placeholder="Stock" style="background:var(--card);"></div>
+            <div class="col"><input type="number" id="newItemRate" placeholder="Rate" style="background:var(--card);"></div>
+            <div class="col"><button class="btn btn-s" onclick="addNewItem()" style="width:100%;">Add Item</button></div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="inv-table"><thead><tr><th>Item</th><th>Stock</th><th>Rate (Rs)</th><th>Actions</th></tr></thead><tbody id="invTableBody"></tbody></table>
+        </div>
+      </section>
+
+      <!-- PRINTERS (Restricted) -->
+      <section id="print" class="section hidden">
+        <h2>🖨️ Universal Printer Manager</h2>
+        <div id="printerStatus" class="badge" style="display:block; padding:8px; background:var(--preview-bg); margin:8px 0; color:var(--text);">🔄 Checking...</div>
+        <h3>🔗 Connect</h3>
+        <div class="row">
+          <button class="btn btn-p btn-sm" id="btnBT" onclick="scanBT()">🔵 Pair Bluetooth</button>
+          <button class="btn btn-s btn-sm" onclick="addWiFi()">📶 Add WiFi/IP</button>
+        </div>
+        <div class="row" style="margin-top:8px;"><input type="text" id="wifiIP" placeholder="IP:Port"></div>
+        <div id="printerList" style="margin:10px 0;"></div>
+        <button class="btn btn-p" onclick="savePrintSettings()">💾 Save</button>
+      </section>
+
+      <!-- SETTINGS & STAFF MANAGEMENT (Admin Only) -->
+      <section id="set" class="section hidden">
+        <h2>⚙️ Settings & Staff Control</h2>
+        
+        <!-- 🆕 STAFF MANAGEMENT SECTION -->
+        <div id="staffMgmtPanel" class="hidden">
+          <h3>👥 Manage Staff Members</h3>
+          <div class="inv-add-box" style="margin-bottom:15px;">
+            <h4 style="margin-bottom:8px; color:var(--text);">➕ Create New User</h4>
+            <div class="row">
+              <div class="col"><input type="text" id="staffName" placeholder="Staff Name" style="background:var(--card);"></div>
+              <div class="col"><input type="password" id="staffPin" maxlength="4" placeholder="New PIN" inputmode="numeric" style="background:var(--card);"></div>
+              <div class="col">
+                <select id="staffRole" style="background:var(--card);">
+                  <option value="operator">Operator (Bills Only)</option>
+                  <option value="manager">Manager (Bills + Inv)</option>
+                  <option value="admin">Admin (Full Access)</option>
+                </select>
+              </div>
+              <div class="col"><button class="btn btn-s" onclick="addStaffMember()">Add Staff</button></div>
+            </div>
+          </div>
+          
+          <table><thead><tr><th>Name</th><th>PIN</th><th>Role</th><th>Action</th></tr></thead><tbody id="staffTable"></tbody></table>
+          <hr style="margin: 20px 0; border-top: 1px solid var(--border);">
+        </div>
+
+        <h3>📏 Company & Receipt Settings</h3>
+        <div class="row">
+          <div class="col"><label>Company Name</label><input type="text" id="compName"></div>
+          <div class="col"><label>GSTIN/Address</label><input type="text" id="compDet"></div>
+        </div>
+        <div class="row">
+          <div class="col">
+            <label>Company Logo</label>
+            <input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(this)">
+          </div>
+          <div class="col"><div id="logoPreview"></div></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>New Admin PIN</label><input type="password" id="newAdminPin" maxlength="4"></div>
+          <div class="col"><label>New Operator PIN</label><input type="password" id="newOpPin" maxlength="4"></div>
+          <button class="btn btn-w" onclick="changePINs()">Change Default PINs</button>
+        </div>
+        <button class="btn btn-p" onclick="saveSettings()" style="margin-top:10px;">💾 Save All Settings</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+
+  <script>
+    // ==========================================
+    // 🔧 STATE & INIT
+    // ==========================================
+    const DEF = {
+      users: [
+        { id: 'admin1', name: 'Admin', pin: '7007', role: 'admin' },
+        { id: 'op1', name: 'Operator', pin: '2222', role: 'operator' }
+      ],
+      inv: [
+        {id:'petrol', name:'Petrol', st:5000, rt:104.50, unit:'L'},
+        {id:'diesel', name:'Diesel', st:5000, rt:89.20, unit:'L'}
+      ],
+      bills: [], comp: { name: 'Fuel Station', det: 'GST: 123456', logo: null },
+      set: { paper: '80mm', tmpl: 'standard', foot: 'Thank You', theme: 'light' },
+      show: { logo:true, pump:true, nozzle:true, cust:true, veh:true, pay:true, date:true },
+      prn: { active:null, bt:[], wifi:[] }
+    };
+    let S = JSON.parse(localStorage.getItem('fpPro')) || JSON.parse(JSON.stringify(DEF));
+    let currentUser = null;
+    let lastBill = null;
+
+    const $ = id => document.getElementById(id);
+    const fmt = n => 'Rs ' + Number(n).toLocaleString('en-IN', {minimumFractionDigits:2});
+    const save = () => localStorage.setItem('fpPro', JSON.stringify(S));
+    const toast = m => { const t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2000); };
+
+    // 🔐 AUTH SYSTEM
+    function unlock() {
+      const p = $('pin').value.trim();
+      const user = S.users.find(u => u.pin === p);
+      if(!user) { $('authMsg').textContent = '❌ Invalid PIN'; return; }
+      
+      currentUser = user;
+      $('auth').classList.add('hidden'); $('app').classList.remove('hidden');
+      $('pin').value = ''; $('authMsg').textContent = '';
+      
+      // Set User Info in Nav
+      const roleColor = user.role==='admin'?'var(--w)':(user.role==='manager'?'var(--s)':'#fff');
+      $('currentUserBadge').innerHTML = `👤 ${user.name} <span style="color:${roleColor}; font-weight:bold;">[${user.role.toUpperCase()}]</span>`;
+      
+      // Apply Access Control
+      applyAccessControl();
+      applyTheme();
+      initApp();
+    }
+    function lock() { currentUser = null; location.reload(); }
+
+    // 🛡️ ACCESS CONTROL
+    function applyAccessControl() {
+      const role = currentUser.role;
+      // Hide all restricted buttons first
+      $('navInv').classList.add('hidden');
+      $('navPrint').classList.add('hidden');
+      $('navSet').classList.add('hidden');
+      
+      // Logic
+      if(role === 'admin') {
+        $('navInv').classList.remove('hidden');
+        $('navPrint').classList.remove('hidden');
+        $('navSet').classList.remove('hidden');
+        $('staffMgmtPanel').classList.remove('hidden');
+      } else if(role === 'manager') {
+        $('navInv').classList.remove('hidden');
+        // Manager cannot see Printers or Settings
+      } else {
+        // Operator only sees Bills and History
+      }
+    }
+
+    // 🌗 THEME
+    function toggleTheme() {
+      S.set.theme = S.set.theme === 'light' ? 'dark' : 'light';
+      applyTheme(); save();
+    }
+    function applyTheme() {
+      if(S.set.theme === 'dark') document.documentElement.classList.add('dark');
+      else document.documentElement.classList.remove('dark');
+    }
+
+    // 🧭 INIT
+    function initApp() {
+      $('bDate').value = new Date().toISOString().split('T')[0];
+      $('compName').value = S.comp.name; $('compDet').value = S.comp.det;
+      if(S.comp.logo) $('logoPreview').innerHTML = `<img src="${S.comp.logo}">`;
+      $('paperSize').value = S.set.paper;
+      
+      // Load Settings
+      if(currentUser.role === 'admin') renderStaffTable();
+      populateFuelDropdown();
+      renderInventory();
+      updatePreview(); 
+      renderPrinters(); 
+      upRate(); 
+      checkPrinterSupport(); 
+      nav('bill');
+    }
+
+    function nav(id) {
+      // Security Check for restricted sections
+      if(id==='inv' && currentUser.role === 'operator') return alert('🚫 Access Denied');
+      if(id==='set' && currentUser.role !== 'admin') return alert('🚫 Access Denied');
+      
+      document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+      $(id).classList.remove('hidden');
+      if(id==='hist') loadHist();
+      if(id==='inv') renderInventory();
+      if(id==='print') { renderPrinters(); checkPrinterSupport(); }
+    }
+
+    // 💵 BILLING
+    function populateFuelDropdown() {
+      const sel = $('bFuel');
+      sel.innerHTML = S.inv.map(i => `<option value="${i.id}">${i.name} (${i.unit})</option>`).join('');
+      upRate();
+    }
+    function upRate() {
+      const item = S.inv.find(i => i.id === $('bFuel').value);
+      if(item) { $('bRate').value = item.rt; $('qUnit').textContent = item.unit; }
+      syncCalc(); 
+    }
+    function calcFromQty() { const q=+$('bQty').value||0, r=+$('bRate').value||0; $('bAmt').value=(q*r).toFixed(2); $('bTot').textContent=fmt(q*r); }
+    function calcFromAmt() { const a=+$('bAmt').value||0, r=+$('bRate').value||0; if(r>0)$('bQty').value=(a/r).toFixed(3); $('bTot').textContent=fmt(a); }
+    function syncCalc() { const q=+$('bQty').value||0, a=+$('bAmt').value||0; if(q>0)calcFromQty(); else if(a>0)calcFromAmt(); else $('bTot').textContent='Rs 0.00'; }
+
+    function saveBill() {
+      const q=+$('bQty').value||0, a=+$('bAmt').value||0;
+      if(q<=0 && a<=0) return alert('Enter valid Quantity');
+      const item = S.inv.find(i => i.id === $('bFuel').value);
+      if(!item) return alert('Select item');
+      if(item.st < q) return alert(`Stock Low: Only ${item.st.toFixed(2)} left`);
+
+      const r = parseFloat($('bRate').value)||0;
+      const amt = a>0 ? a : (q*r);
+      
+      lastBill = {
+        id: Date.now(), dt: $('bDate').value, staff: currentUser.name,
+        pump: $('bPump').value||'-', nozzle: $('bNozzle').value||'-',
+        cust: $('bCust').value||'-', veh: $('bVeh').value||'-', pay: $('bPay').value, 
+        f: item.name, q: parseFloat(q.toFixed(3)), r, amt: parseFloat(amt.toFixed(2))
+      };
+      
+      item.st -= q;
+      S.bills.unshift(lastBill); save();
+      renderPrint(lastBill);
+      setTimeout(()=>window.print(), 150);
+      
+      $('bPump').value=''; $('bNozzle').value=''; $('bCust').value=''; $('bVeh').value=''; $('bQty').value=''; $('bAmt').value='';
+      $('bTot').textContent='Rs 0.00'; $('billSharePanel').classList.remove('hidden'); upRate();
+      toast('✅ Saved & Printed');
+    }
+
+    // 📦 INVENTORY (Admin/Manager)
+    function renderInventory() {
+      if(currentUser.role === 'operator') return;
+      $('invTableBody').innerHTML = S.inv.map(item => `
+        <tr><td><strong>${item.name}</strong><br><span class="stock-badge">${item.unit}</span></td>
+        <td style="font-weight:bold;">${item.st.toFixed(2)}</td>
+        <td><input type="number" value="${item.rt}" step="0.01" onchange="updateItemRate('${item.id}', this.value)" style="width:85px; background:var(--input-bg);"></td>
+        <td>
+           <input type="number" id="qty-${item.id}" placeholder="Qty" style="width:65px; background:var(--input-bg);">
+           <button class="btn btn-s btn-sm" onclick="changeStock('${item.id}','add')">➕</button>
+           <button class="btn btn-d btn-sm" onclick="changeStock('${item.id}','rem')">➖</button>
+        </td></tr>`).join('');
+    }
+    function changeStock(id, act) {
+      if(currentUser.role === 'operator') return;
+      const item = S.inv.find(i => i.id === id);
+      const qty = +$(`qty-${id}`).value||0;
+      if(qty <= 0) return alert('Enter Qty');
+      if(act==='add') item.st += qty;
+      else { if(item.st<qty) return alert('Stock Low'); item.st -= qty; }
+      $(`qty-${id}`).value = ''; save(); renderInventory(); toast(`✅ ${item.name} Updated`);
+    }
+    function updateItemRate(id, v) { const i=S.inv.find(x=>x.id===id); if(i){i.rt=parseFloat(v); save(); if($('bFuel').value===id)upRate();} }
+    function addNewItem() {
+      if(currentUser.role === 'operator') return;
+      const n=$('newItemName').value.trim();
+      if(!n) return alert('Name required');
+      S.inv.push({id: n.toLowerCase()+'_'+Date.now(), name:n, st:+$('newItemStock').value||0, rt:+$('newItemRate').value||0, unit:$('newItemUnit').value});
+      $('newItemName').value=''; save(); renderInventory(); populateFuelDropdown(); toast('✅ Added');
+    }
+
+    // 👥 STAFF MANAGEMENT (Admin Only)
+    function renderStaffTable() {
+      $('staffTable').innerHTML = S.users.map((u,i) => `
+        <tr><td>${u.name}</td><td>****</td><td><span class="role-badge role-${u.role}">${u.role.toUpperCase()}</span></td>
+        <td>${u.id!=='admin1'?`<button class="btn btn-d btn-sm" onclick="removeStaff(${i})">🗑️</button>`:''}</td></tr>`).join('');
+    }
+    function addStaffMember() {
+      const n=$('staffName').value.trim(), p=$('staffPin').value.trim(), r=$('staffRole').value;
+      if(!n||p.length!==4) return alert('Enter Name & 4-digit PIN');
+      S.users.push({ id: 'u'+Date.now(), name: n, pin: p, role: r });
+      save(); renderStaffTable(); toast('✅ Staff Added'); $('staffName').value=''; $('staffPin').value='';
+    }
+    function removeStaff(i) {
+      if(!confirm('Remove this user?')) return;
+      S.users.splice(i,1); save(); renderStaffTable(); toast('🗑️ Removed');
+    }
+
+    // 🖨️ PRINTERS & SETTINGS
+    function checkPrinterSupport() {
+      const st = $('printerStatus'), ok = location.protocol==='https:'||location.hostname==='localhost';
+      if(ok && navigator.bluetooth) { st.textContent='✅ Direct Print Ready'; st.style.color='var(--s)'; }
+      else { st.textContent='🖨️ System Dialog Active'; st.style.color='var(--p)'; }
+      $('btnBT').disabled = !navigator.bluetooth||!ok;
+    }
+    function renderPrinters() {
+      const all = [...S.prn.bt, ...S.prn.wifi];
+      $('printerList').innerHTML = all.length ? all.map(p=>`<div style="padding:8px;border:1px solid var(--border);margin:4px 0;"><strong>${p.name}</strong> (${p.type}) <button class="btn btn-d btn-sm" onclick="S.prn[${p.type}]=S.prn[${p.type}].filter(x=>x.id!=='${p.id}');save();renderPrinters();">🗑️</button></div>`).join('') : '<div style="color:var(--text-sec)">No printers</div>';
+    }
+    async function scanBT() { try{const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true}); if(!S.prn.bt.find(p=>p.id===d.id)) S.prn.bt.push({id:d.id, name:d.name||'Printer', type:'bt'}); save(); renderPrinters(); toast('✅ Paired');}catch(e){if(e.name!=='NotFoundError')toast('❌'+e.message);}}
+    function addWiFi() { const ip=$('wifiIP').value.trim(); if(ip){S.prn.wifi.push({id:'w'+Date.now(), name:`WiFi:${ip}`, type:'wifi'}); save(); renderPrinters(); $('wifiIP').value=''; toast('✅ Added');} }
+    function savePrintSettings() { save(); toast('✅ Saved'); }
+    
+    function handleLogoUpload(inp) { const f=inp.files[0]; if(f&&f.size<200000){const r=new FileReader(); r.onload=e=>{S.comp.logo=e.target.result; $('logoPreview').innerHTML=`<img src="${e.target.result}">`; save(); updatePreview(); toast('✅ Logo Set');}; r.readAsDataURL(f);}else{alert('Use image <200KB');}}
+    function saveSettings() { S.comp.name=$('compName').value||'Station'; S.comp.det=$('compDet').value; updatePreview(); save(); toast('✅ Saved'); }
+    function changePINs() { const a=$('newAdminPin').value, o=$('newOpPin').value; if(a.length===4) S.users[0].pin=a; if(o.length===4) S.users[1].pin=o; save(); toast('✅ PINs Changed'); }
+
+    // 📏 RENDERER
+    function updatePreview() {
+      S.set.tmpl = $('rcptTmpl')?.value || 'standard';
+      S.set.foot = $('rcptFoot')?.value || 'Thank You';
+      if($('showLogo')) S.show.logo = $('showLogo').checked;
+      if($('showPump')) S.show.pump = $('showPump').checked;
+      renderPrint({id:123, dt:'Today', staff:'Admin', pump:'01', nozzle:'A', cust:'John', veh:'MH12', pay:'UPI', f:'Petrol', q:10.5, r:100, amt:1050});
+    }
+    function renderPrint(b) {
+      if(!b) return;
+      const logo = (S.show.logo && S.comp.logo) ? `<img class="r-logo" src="${S.comp.logo}">` : '';
+      const line = (lbl, val, show) => S.show[show] && val && val!=='-' ? `<div class="r-line" data-label="${lbl}" data-value="${val}"></div>` : '';
+      const itemBox = `<div class="r-item-box"><div class="r-item-row"><span>Item</span><span>${b.f.toUpperCase()}</span></div><div class="r-item-row"><span>Qty</span><span>${b.q}</span></div><div class="r-item-row"><span>Rate</span><span>Rs ${b.r}</span></div><div class="r-item-row" style="border-top:1px dashed #666; font-weight:bold;"><span>Total</span><span>Rs ${b.amt}</span></div></div>`;
+      
+      const html = `<div class="receipt"><div class="r-header">${logo}<h2>${S.comp.name}</h2><p>FUEL RECEIPT</p></div><div class="r-sep"></div>${line('Bill #', String(b.id).slice(-6), 'date')}${line('Date', b.dt, 'date')}${line('Staff', b.staff, 'pay')}${line('Pump', b.pump, 'pump')}${line('Cust', b.cust, 'cust')}${line('Vehicle', b.veh, 'veh')}<div class="r-sep"></div>${itemBox}<div class="r-sep"></div><div class="r-total">PAID: ${fmt(b.amt)}</div><div class="r-foot">${S.set.foot}</div></div>`;
+      $('printArea').innerHTML = html; 
+      $('rcptPreview').innerHTML = `<div style="background:#fff; padding:5px; border-radius:4px; color:#000; font-family:monospace;">${html}</div>`;
+    }
+
+    // 📜 HISTORY
+    function loadHist() { 
+      const q = ($('hSearch')?.value||'').toLowerCase();
+      $('hBody').innerHTML = (S.bills||[]).filter(b=>b.dt.includes(q)||b.cust.toLowerCase().includes(q)).map((b,i)=>`<tr><td>#${String(b.id).slice(-6)}</td><td>${b.staff}</td><td>${b.f}</td><td>${fmt(b.amt)}</td><td><button class="btn btn-p btn-sm" onclick="renderPrint(S.bills[${i}]);setTimeout(()=>window.print(),100)">🖨️</button></td></tr>`).join('')||'<tr><td colspan="5">No bills</td></tr>';
+    }
+    function shareBillPDF(b) { if(b){renderPrint(b); const el=$('printArea'); el.style.visibility='visible'; el.style.position='relative'; html2pdf().set({margin:0,filename:'Receipt.pdf'}).from(el).save().then(()=>{el.style.visibility='hidden'; toast('📥 Saved');});} }
+    function shareBillText(b) { if(b) window.open(`https://wa.me/?text=${encodeURIComponent(`🧾 *${S.comp.name}*\n📅 ${b.dt} | #${String(b.id).slice(-6)}\n⛽ ${b.f.toUpperCase()} | ${b.q} @ Rs ${b.r}\n💰 Total: ${fmt(b.amt)}`)}`,'_blank'); }
+
+    window.onload = () => { if(currentUser) { applyAccessControl(); applyTheme(); initApp(); } };
+  </script>
+</body>
+</html>
